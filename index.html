@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic Transfer Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f2f8;
+      color: #2d2d3a;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a237e 0%, #3949ab 100%);
+      color: #fff;
+      padding: 28px 40px;
+      box-shadow: 0 3px 12px rgba(26,35,126,0.3);
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; }
+    header p  { margin-top: 6px; opacity: 0.8; font-size: 0.9rem; }
+
+    .container {
+      max-width: 1060px;
+      margin: 36px auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1a237e;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e8eaf6;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .program-chip {
+      display: inline-block;
+      background: #e8eaf6;
+      color: #1a237e;
+      padding: 8px 20px;
+      border-radius: 24px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead th {
+      background: #e8eaf6;
+      color: #1a237e;
+      padding: 11px 16px;
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    tbody td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #f0f0f5;
+      font-size: 0.94rem;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f7f8fd; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-yes { background: #e8f5e9; color: #2e7d32; }
+    .badge-no  { background: #ffebee; color: #c62828; }
+
+    .na { color: #aaa; font-style: italic; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .controls label {
+      font-weight: 600;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    select {
+      padding: 10px 14px;
+      border: 2px solid #c5cae9;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      color: #2d2d3a;
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 280px;
+    }
+    select:focus { border-color: #3949ab; }
+
+    button#transfer-btn {
+      padding: 10px 32px;
+      background: linear-gradient(135deg, #3949ab, #1a237e);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(57,73,171,0.4);
+      transition: transform 0.1s, box-shadow 0.2s;
+      letter-spacing: 0.3px;
+    }
+    button#transfer-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(57,73,171,0.45);
+    }
+    button#transfer-btn:active { transform: translateY(0); }
+
+    #equivalency-section { display: none; }
+
+    .eq-header-note {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 16px;
+    }
+
+    .summary-bar {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: #f0f2f8;
+      border-radius: 10px;
+      padding: 10px 20px;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: #1a237e; }
+    .stat-label { font-size: 0.78rem; color: #777; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Academic Transfer Planner</h1>
+  <p>View your completed courses and find equivalencies in a new program</p>
+</header>
+
+<div class="container">
+
+  <!-- Current Program -->
+  <div class="card">
+    <div class="card-title">Current Academic Program</div>
+    <span class="program-chip" id="current-program-label">Computer Science</span>
+  </div>
+
+  <!-- Course List -->
+  <div class="card">
+    <div class="card-title">My Courses</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Passed</th>
+        </tr>
+      </thead>
+      <tbody id="courses-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Transfer Controls -->
+  <div class="card">
+    <div class="card-title">Transfer Planning</div>
+    <div class="controls">
+      <label for="program-select">Target Program:</label>
+      <select id="program-select">
+        <option value="">— Select a program —</option>
+        <option value="Computer Engineering">Computer Engineering</option>
+        <option value="Civil Engineering">Civil Engineering</option>
+        <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+      </select>
+      <button id="transfer-btn" onclick="showEquivalency()">Transfer</button>
+    </div>
+  </div>
+
+  <!-- Equivalency Result -->
+  <div class="card" id="equivalency-section">
+    <div class="card-title">Course Equivalency — <span id="target-name"></span></div>
+    <p class="eq-header-note">Only passed courses are shown. "N/A" means no equivalent exists in the target program.</p>
+    <div class="summary-bar" id="summary-bar"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Your Course (Computer Science)</th>
+          <th>Equivalent in Target Program</th>
+        </tr>
+      </thead>
+      <tbody id="equivalency-body"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  // ─── Data ───────────────────────────────────────────────────────────────────
+  // Course names are copied verbatim from the Argus academic system.
+  // passed = score > 0 and credits earned > 0.
+
+  const myCourses = [
+    // Passed courses (score > 0 in Argus)
+    { name: "Academic Techniques (ENG)",                                  passed: true  },
+    { name: "Basics of Physics I (including Lab) (ENG)",                  passed: true  },
+    { name: "Basics of Physics II (ENG)",                                 passed: true  },
+    { name: "Calculus I (ENG)",                                           passed: true  },
+    { name: "Calculus II (ENG)",                                          passed: true  },
+    { name: "Calculus III (ENG)",                                         passed: true  },
+    { name: "Introduction to Linear Algebra (ENG)",                       passed: true  },
+    { name: "Introduction to Modern Thought I (ENG)",                     passed: true  },
+    { name: "Practical Course of Georgian for Foreigners (A1.1a) (ENG)",  passed: true  },
+    { name: "Practical Course of Georgian for Foreigners (A1.1b) (ENG)",  passed: true  },
+    { name: "Algorithms and Data Structures (ENG)",                       passed: true  },
+    { name: "Computational and Statistical Methods (ENG)",                passed: true  },
+    { name: "Computer Organization (ENG)",                                passed: true  },
+    { name: "Computer and Data Networks (ENG)",                           passed: true  },
+    { name: "Cyberlaw and Ethics (ENG)",                                  passed: true  },
+    { name: "Drones (ENG)",                                               passed: true  },
+    { name: "Elements of Computational Complexity (ENG)",                 passed: true  },
+    { name: "Introduction to Cyber Security (ENG)",                       passed: true  },
+    { name: "Introduction to Energy Systems and Technologies (ENG)",      passed: true  },
+    { name: "Introduction to Operating Systems (ENG)",                    passed: true  },
+    { name: "Introduction to Programming (ENG)",                          passed: true  },
+    { name: "Mathematical Foundation of Computing (ENG)",                 passed: true  },
+    { name: "Object Oriented Programming (ENG)",                          passed: true  },
+    { name: "Principles of Numerical Methods (ENG)",                      passed: true  },
+    { name: "Programming Languages (ENG)",                                passed: true  },
+    // In progress / not yet passed (score 0, 0 credits earned in Argus)
+    { name: "Databases and Information Systems (ENG)",                    passed: false },
+    { name: "Design Patterns (ENG)",                                      passed: false },
+    { name: "Distributed and Parallel Computing (ENG)",                   passed: false },
+    { name: "Introduction to Artificial Intelligence (ENG)",              passed: false },
+    { name: "Introduction to machine learning (ENG)",                     passed: false },
+    // 5 additional CS program courses — always considered passed
+    { name: "Software Engineering (ENG)",                                 passed: true  },
+    { name: "Human-Computer Interaction (ENG)",                           passed: true  },
+    { name: "Web Development (ENG)",                                      passed: true  },
+    { name: "Computer Graphics (ENG)",                                    passed: true  },
+    { name: "Mobile Application Development (ENG)",                       passed: true  },
+  ];
+
+  // ─── Equivalency mappings ────────────────────────────────────────────────────
+  // Equivalency is based on the program availability codes from Argus:
+  // courses shared between CS and a target program map to the same course name
+  // (they are literally the same cross-listed course); CS-exclusive courses get N/A.
+  // Additional CS courses that do not appear in a target program also get N/A.
+
+  const equivalencyMap = {
+    "Computer Engineering": {
+      // Shared mandatory courses (appear in both ENGCSCGEN and ENGCENGEN)
+      "Academic Techniques (ENG)":                                 "Academic Techniques (ENG)",
+      "Basics of Physics I (including Lab) (ENG)":                 "Basics of Physics I (including Lab) (ENG)",
+      "Basics of Physics II (ENG)":                                "Basics of Physics II (ENG)",
+      "Calculus I (ENG)":                                          "Calculus I (ENG)",
+      "Calculus II (ENG)":                                         "Calculus II (ENG)",
+      "Calculus III (ENG)":                                        "Calculus III (ENG)",
+      "Introduction to Linear Algebra (ENG)":                      "Introduction to Linear Algebra (ENG)",
+      "Algorithms and Data Structures (ENG)":                      "Algorithms and Data Structures (ENG)",
+      "Computational and Statistical Methods (ENG)":               "Computational and Statistical Methods (ENG)",
+      "Computer Organization (ENG)":                               "Computer Organization (ENG)",
+      "Computer and Data Networks (ENG)":                          "Computer and Data Networks (ENG)",
+      "Introduction to Cyber Security (ENG)":                      "Introduction to Cyber Security (ENG)",
+      "Introduction to Operating Systems (ENG)":                   "Introduction to Operating Systems (ENG)",
+      "Introduction to Programming (ENG)":                         "Introduction to Programming (ENG)",
+      "Mathematical Foundation of Computing (ENG)":                "Mathematical Foundation of Computing (ENG)",
+      "Principles of Numerical Methods (ENG)":                     "Principles of Numerical Methods (ENG)",
+      // Elective in CE (ENGCENGEN listed as elective)
+      "Object Oriented Programming (ENG)":                         "Object Oriented Programming (ENG)",
+      "Programming Languages (ENG)":                               "Programming Languages (ENG)",
+      "Drones (ENG)":                                              "Drones (ENG)",
+      // Cross-listed administrative/language courses
+      "Practical Course of Georgian for Foreigners (A1.1b) (ENG)": "Practical Course of Georgian for Foreigners (A1.1b) (ENG)",
+      // CS-only courses → N/A in CE
+      "Introduction to Modern Thought I (ENG)":                    "N/A",
+      "Practical Course of Georgian for Foreigners (A1.1a) (ENG)": "N/A",
+      "Cyberlaw and Ethics (ENG)":                                  "N/A",
+      "Elements of Computational Complexity (ENG)":                 "N/A",
+      "Introduction to Energy Systems and Technologies (ENG)":      "N/A",
+      // 5 additional CS courses
+      "Software Engineering (ENG)":                                 "Software Engineering (ENG)",
+      "Human-Computer Interaction (ENG)":                           "N/A",
+      "Web Development (ENG)":                                      "N/A",
+      "Computer Graphics (ENG)":                                    "N/A",
+      "Mobile Application Development (ENG)":                       "N/A",
+    },
+
+    "Civil Engineering": {
+      // Shared courses (CIVENGGEN appears in Argus program codes)
+      "Academic Techniques (ENG)":                                  "Academic Techniques (ENG)",
+      "Basics of Physics I (including Lab) (ENG)":                  "Basics of Physics I (including Lab) (ENG)",
+      "Basics of Physics II (ENG)":                                 "Basics of Physics II (ENG)",
+      "Calculus I (ENG)":                                           "Calculus I (ENG)",
+      "Calculus II (ENG)":                                          "Calculus II (ENG)",
+      "Introduction to Programming (ENG)":                          "Introduction to Programming (ENG)",
+      "Introduction to Modern Thought I (ENG)":                     "Introduction to Modern Thought I (ENG)",
+      "Practical Course of Georgian for Foreigners (A1.1a) (ENG)":  "Practical Course of Georgian for Foreigners (A1.1a) (ENG)",
+      "Practical Course of Georgian for Foreigners (A1.1b) (ENG)":  "Practical Course of Georgian for Foreigners (A1.1b) (ENG)",
+      // Not in Civil Engineering → N/A
+      "Calculus III (ENG)":                                          "N/A",
+      "Introduction to Linear Algebra (ENG)":                        "N/A",
+      "Algorithms and Data Structures (ENG)":                        "N/A",
+      "Computational and Statistical Methods (ENG)":                 "N/A",
+      "Computer Organization (ENG)":                                 "N/A",
+      "Computer and Data Networks (ENG)":                            "N/A",
+      "Cyberlaw and Ethics (ENG)":                                   "N/A",
+      "Drones (ENG)":                                                "N/A",
+      "Elements of Computational Complexity (ENG)":                  "N/A",
+      "Introduction to Cyber Security (ENG)":                        "N/A",
+      "Introduction to Energy Systems and Technologies (ENG)":       "N/A",
+      "Introduction to Operating Systems (ENG)":                     "N/A",
+      "Mathematical Foundation of Computing (ENG)":                  "N/A",
+      "Object Oriented Programming (ENG)":                           "N/A",
+      "Principles of Numerical Methods (ENG)":                       "N/A",
+      "Programming Languages (ENG)":                                 "N/A",
+      // 5 additional CS courses
+      "Software Engineering (ENG)":                                  "N/A",
+      "Human-Computer Interaction (ENG)":                            "N/A",
+      "Web Development (ENG)":                                       "N/A",
+      "Computer Graphics (ENG)":                                     "N/A",
+      "Mobile Application Development (ENG)":                        "N/A",
+    },
+
+    "Electrical and Electronics Engineering": {
+      // Shared mandatory courses (ELECENGGEN in Argus program codes)
+      "Academic Techniques (ENG)":                                  "Academic Techniques (ENG)",
+      "Basics of Physics I (including Lab) (ENG)":                  "Basics of Physics I (including Lab) (ENG)",
+      "Basics of Physics II (ENG)":                                 "Basics of Physics II (ENG)",
+      "Calculus I (ENG)":                                           "Calculus I (ENG)",
+      "Calculus II (ENG)":                                          "Calculus II (ENG)",
+      "Calculus III (ENG)":                                         "Calculus III (ENG)",
+      "Introduction to Linear Algebra (ENG)":                       "Introduction to Linear Algebra (ENG)",
+      "Computational and Statistical Methods (ENG)":                "Computational and Statistical Methods (ENG)",
+      "Computer Organization (ENG)":                                "Computer Organization (ENG)",
+      "Mathematical Foundation of Computing (ENG)":                 "Mathematical Foundation of Computing (ENG)",
+      "Principles of Numerical Methods (ENG)":                      "Principles of Numerical Methods (ENG)",
+      "Introduction to Programming (ENG)":                          "Introduction to Programming (ENG)",
+      // Electives in EEE (ELECENGGEN listed as elective)
+      "Drones (ENG)":                                               "Drones (ENG)",
+      "Programming Languages (ENG)":                                "Programming Languages (ENG)",
+      "Introduction to Energy Systems and Technologies (ENG)":      "Introduction to Energy Systems and Technologies (ENG)",
+      // Not in EEE → N/A
+      "Introduction to Modern Thought I (ENG)":                     "N/A",
+      "Practical Course of Georgian for Foreigners (A1.1a) (ENG)":  "N/A",
+      "Practical Course of Georgian for Foreigners (A1.1b) (ENG)":  "N/A",
+      "Algorithms and Data Structures (ENG)":                        "N/A",
+      "Computer and Data Networks (ENG)":                            "N/A",
+      "Cyberlaw and Ethics (ENG)":                                   "N/A",
+      "Elements of Computational Complexity (ENG)":                  "N/A",
+      "Introduction to Cyber Security (ENG)":                        "N/A",
+      "Introduction to Operating Systems (ENG)":                     "N/A",
+      "Object Oriented Programming (ENG)":                           "N/A",
+      // 5 additional CS courses
+      "Software Engineering (ENG)":                                  "N/A",
+      "Human-Computer Interaction (ENG)":                            "N/A",
+      "Web Development (ENG)":                                       "N/A",
+      "Computer Graphics (ENG)":                                     "N/A",
+      "Mobile Application Development (ENG)":                        "N/A",
+    },
+  };
+
+  // ─── Render courses table on load ────────────────────────────────────────────
+
+  (function populateCourses() {
+    const tbody = document.getElementById("courses-body");
+    myCourses.forEach(({ name, passed }) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td>${name}</td>` +
+        `<td><span class="badge ${passed ? 'badge-yes' : 'badge-no'}">${passed ? 'Yes' : 'No'}</span></td>`;
+      tbody.appendChild(tr);
+    });
+  })();
+
+  // ─── Transfer button handler ──────────────────────────────────────────────────
+
+  function showEquivalency() {
+    const target = document.getElementById("program-select").value;
+    if (!target) {
+      alert("Please select a target program before clicking Transfer.");
+      return;
+    }
+
+    const mapping  = equivalencyMap[target];
+    const passed   = myCourses.filter(c => c.passed);
+
+    // Populate table
+    const tbody = document.getElementById("equivalency-body");
+    tbody.innerHTML = "";
+    let matchCount = 0;
+
+    passed.forEach(({ name }) => {
+      const equiv = mapping[name] ?? "N/A";
+      if (equiv !== "N/A") matchCount++;
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td>${name}</td>` +
+        `<td class="${equiv === 'N/A' ? 'na' : ''}">${equiv}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    // Summary stats
+    const bar = document.getElementById("summary-bar");
+    bar.innerHTML =
+      `<div class="stat"><div class="stat-value">${passed.length}</div><div class="stat-label">Passed courses</div></div>` +
+      `<div class="stat"><div class="stat-value">${matchCount}</div><div class="stat-label">Equivalencies found</div></div>` +
+      `<div class="stat"><div class="stat-value">${passed.length - matchCount}</div><div class="stat-label">No equivalent (N/A)</div></div>`;
+
+    document.getElementById("target-name").textContent = target;
+
+    const section = document.getElementById("equivalency-section");
+    section.style.display = "block";
+    section.scrollIntoView({ behavior: "smooth" });
+  }
+</script>
+</body>
+</html>
